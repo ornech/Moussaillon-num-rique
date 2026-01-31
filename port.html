@@ -64,12 +64,11 @@
             min-height: 0;
         }
 
-        /* VIEWPORT (Le Ciel Bleu) */
+        /* VIEWPORT ET COUCHES VISUELLES */
         .viewport {
             flex: 2;
             position: relative;
-            background: linear-gradient(to bottom, #0284c7 0%, #ffffff 100%);
-            /* Couleur du ciel de fond */
+            background: linear-gradient(to bottom, #0284c7 0%, #0ea5e9 100%);
             border: 10px solid var(--bois);
             border-radius: 40px;
             display: flex;
@@ -78,10 +77,8 @@
             overflow: hidden;
             aspect-ratio: 16 / 9;
             z-index: 1;
-            /* Crée le contexte d'empilement */
         }
 
-        /* CALQUE 1 : NUAGES ANIMÉS (Derrière le port) */
         .img-nuages-animes {
             position: absolute;
             top: 0;
@@ -95,7 +92,6 @@
             opacity: 0.8;
         }
 
-        /* CALQUE 2 : FOND DU PORT (Fixe) */
         .img-fond-fixe {
             position: absolute;
             top: 0;
@@ -107,7 +103,18 @@
             pointer-events: none;
         }
 
-        /* CALQUE 3 : NAVIRE (Animé) */
+        .img-mer-reflets {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            z-index: 2;
+            pointer-events: none;
+            animation: fonduReflets 4s ease-in-out infinite;
+        }
+
         .navire-render {
             position: absolute;
             top: 0;
@@ -132,7 +139,7 @@
             filter: drop-shadow(0 15px 10px rgba(0, 0, 0, 0.3));
         }
 
-        /* SIDEBAR ET GESTION */
+        /* SIDEBAR ET CARTES */
         .sidebar-gestion {
             flex: 0 0 400px;
             display: flex;
@@ -232,38 +239,6 @@
             box-shadow: 0 3px 0 #b91c1c;
         }
 
-
-        .img-mer-reflets {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: fill;
-            z-index: 2;
-            /* Même niveau que le fond, mais apparaît par-dessus */
-            pointer-events: none;
-
-            /* L'animation de fondu */
-            animation: fonduReflets 4s ease-in-out infinite;
-        }
-
-        @keyframes fonduReflets {
-
-            0%,
-            100% {
-                opacity: 0;
-            }
-
-            /* Mer calme */
-            50% {
-                opacity: 1;
-            }
-
-            /* Mer avec éclats de soleil */
-        }
-
-
         /* ANIMATIONS */
         @keyframes defilementNuages {
             0% {
@@ -275,6 +250,18 @@
             }
         }
 
+        @keyframes fonduReflets {
+
+            0%,
+            100% {
+                opacity: 0;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
         @keyframes tangage {
 
             0%,
@@ -283,7 +270,7 @@
             }
 
             50% {
-                transform: rotate(0.8deg) translateY(-10px);
+                transform: rotate(0.8deg) translateY(-5px);
             }
         }
     </style>
@@ -303,7 +290,7 @@
         <div class="viewport">
             <img src="images/nuages.png" class="img-nuages-animes">
             <img src="images/port_fond.png" class="img-fond-fixe">
-            <img src="images/port_fond_reflets.png" class="img-mer-reflets">
+            <img src="images/port_fond_reflets1.png" class="img-mer-reflets">
 
             <button class="btn-action btn-sell" style="position:absolute; top:20px; right:20px; z-index:10;"
                 onclick="vendreBateau()">Vendre Navire (500 🪙)</button>
@@ -351,14 +338,20 @@
                 document.getElementById('display-or').innerText = user.points;
                 const possessIds = toArray(user.ameliorations_possedees);
 
+                // --- RENDU VISUEL ---
                 const vis = document.getElementById('visualisation');
                 let htmlRendu = "";
 
-                // Coque
                 const bBase = user.expand.bateau_actuel;
-                htmlRendu += `<img src="${pb.files.getURL(bBase, bBase.image_base)}">`;
 
-                // Améliorations
+                // Gestion dynamique de la source d'image (loc vs file)
+                const urlCoque = bBase.image_loc
+                    ? bBase.image_loc
+                    : pb.files.getURL(bBase, bBase.image_base);
+
+                htmlRendu += `<img src="${urlCoque}" class="img-coque">`;
+
+                // Superposition des calques d'améliorations
                 const layers = toArray(user.expand?.ameliorations_possedees);
                 layers.forEach(l => {
                     if (l.bateau === user.bateau_actuel) {
@@ -368,7 +361,7 @@
 
                 vis.innerHTML = htmlRendu;
 
-                // Boutique
+                // --- GESTION DES LISTES ---
                 const all = await pb.collection('ameliorations').getFullList({ filter: `bateau = "${user.bateau_actuel}"` });
 
                 const cardHtml = (u, owned) => {

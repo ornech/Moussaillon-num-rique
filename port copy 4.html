@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Chantier Naval - Version Finale Optimisée</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase/dist/pocketbase.umd.js"></script>
+    <style>
+        :root {
+            --primary: #10b981;
+            --secondary: #f59e0b;
+            --danger: #ef4444;
+            --bg-app: #fefce8;
+            --text: #451a03;
+            --card-bg: #ffffff;
+            --bois: #92400e;
+        }
+
+        body {
+            background: var(--bg-app);
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Notifications */
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+        }
+
+        .toast {
+            background: var(--text);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 50px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Structure Header */
+        .header-port {
+            flex: 0 0 70px;
+            background: var(--card-bg);
+            padding: 0 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 5px solid var(--secondary);
+        }
+
+        .main-container {
+            flex: 1;
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            min-height: 0;
+        }
+
+        /* VIEWPORT (Le Ciel Bleu) */
+        .viewport {
+            flex: 2;
+            position: relative;
+            background: linear-gradient(to bottom, #0284c7 0%, #ffffff 100%);
+            /* Couleur du ciel de fond */
+            border: 10px solid var(--bois);
+            border-radius: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            aspect-ratio: 16 / 9;
+            z-index: 1;
+            /* Crée le contexte d'empilement */
+        }
+
+        /* CALQUE 1 : NUAGES ANIMÉS (Derrière le port) */
+        .img-nuages-animes {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            z-index: 1;
+            animation: defilementNuages 100s linear infinite;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        /* CALQUE 2 : FOND DU PORT (Fixe) */
+        .img-fond-fixe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* CALQUE 3 : NAVIRE (Animé) */
+        .navire-render {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            place-items: stretch;
+            animation: tangage 5s ease-in-out infinite;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .navire-render img {
+            grid-area: 1 / 1;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+        }
+
+        .img-coque {
+            filter: drop-shadow(0 15px 10px rgba(0, 0, 0, 0.3));
+        }
+
+        /* SIDEBAR ET GESTION */
+        .sidebar-gestion {
+            flex: 0 0 400px;
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            border-radius: 30px;
+            border: 4px solid var(--primary);
+            min-height: 0;
+        }
+
+        .scroll-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            padding: 15px;
+        }
+
+        .scroll-content {
+            overflow-y: auto;
+            flex: 1;
+            padding-right: 5px;
+        }
+
+        .separator {
+            height: 8px;
+            background: var(--bg-app);
+            flex-shrink: 0;
+        }
+
+        .card-item {
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 15px;
+            margin-bottom: 8px;
+            border: 1px solid #e5e7eb;
+            border-bottom: 3px solid #d1d5db;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .item-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .item-info h4 {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .item-info .desc-tech {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin: 2px 0 0 0;
+        }
+
+        .item-action {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+            min-width: 90px;
+        }
+
+        .prix-badge {
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        .btn-action {
+            cursor: pointer;
+            border: none;
+            font-weight: bold;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.75rem;
+            color: white;
+            pointer-events: auto;
+        }
+
+        .btn-buy {
+            background: var(--primary);
+            box-shadow: 0 3px 0 #059669;
+        }
+
+        .btn-sell {
+            background: var(--danger);
+            box-shadow: 0 3px 0 #b91c1c;
+        }
+
+
+        .img-mer-reflets {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            z-index: 2;
+            /* Même niveau que le fond, mais apparaît par-dessus */
+            pointer-events: none;
+
+            /* L'animation de fondu */
+            animation: fonduReflets 4s ease-in-out infinite;
+        }
+
+        @keyframes fonduReflets {
+
+            0%,
+            100% {
+                opacity: 0;
+            }
+
+            /* Mer calme */
+            50% {
+                opacity: 1;
+            }
+
+            /* Mer avec éclats de soleil */
+        }
+
+
+        /* ANIMATIONS */
+        @keyframes defilementNuages {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        @keyframes tangage {
+
+            0%,
+            100% {
+                transform: rotate(-0.8deg) translateY(0);
+            }
+
+            50% {
+                transform: rotate(0.8deg) translateY(-5px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="toast-container"></div>
+
+    <header class="header-port">
+        <button class="btn-action btn-buy" onclick="location.href='parcours.html'">⬅ Retour</button>
+        <h2 style="margin:0;">Atelier Naval</h2>
+        <div style="font-size: 1.5rem; font-weight: bold;">🪙 <span id="display-or">0</span></div>
+    </header>
+
+    <main class="main-container">
+        <div class="viewport">
+            <img src="images/nuages.png" class="img-nuages-animes">
+            <img src="images/port_fond.png" class="img-fond-fixe">
+            <img src="images/port_fond_reflets1.png" class="img-mer-reflets">
+
+            <button class="btn-action btn-sell" style="position:absolute; top:20px; right:20px; z-index:10;"
+                onclick="vendreBateau()">Vendre Navire (500 🪙)</button>
+
+            <div id="visualisation" class="navire-render"></div>
+        </div>
+
+        <aside class="sidebar-gestion">
+            <div class="scroll-section">
+                <h3 style="margin:0 0 10px 0; color:var(--primary)">🛒 Boutique</h3>
+                <div id="zone-boutique" class="scroll-content"></div>
+            </div>
+            <div class="separator"></div>
+            <div class="scroll-section">
+                <h3 style="margin:0 0 10px 0; color:var(--secondary)">⚓ Installés</h3>
+                <div id="zone-equipe" class="scroll-content"></div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        const pb = new PocketBase('http://127.0.0.1:8090');
+        let user = null;
+
+        function notify(msg) {
+            const t = document.createElement('div');
+            t.className = 'toast'; t.innerText = msg;
+            document.getElementById('toast-container').appendChild(t);
+            setTimeout(() => t.remove(), 2500);
+        }
+
+        function toArray(data) { return (!data) ? [] : (Array.isArray(data) ? data : [data]); }
+
+        async function init() {
+            try {
+                user = await pb.collection('users').getOne(pb.authStore.model.id, {
+                    expand: 'bateau_actuel,ameliorations_possedees'
+                });
+
+                if (!user.bateau_actuel) {
+                    document.body.innerHTML = "<div style='text-align:center; padding-top:100px;'><h1>Navire vendu.</h1><button class='btn-action btn-buy' onclick=\"location.href='parcours.html'\">Retour à la mer</button></div>";
+                    return;
+                }
+
+                document.getElementById('display-or').innerText = user.points;
+                const possessIds = toArray(user.ameliorations_possedees);
+
+                const vis = document.getElementById('visualisation');
+                let htmlRendu = "";
+
+                // Coque
+                const bBase = user.expand.bateau_actuel;
+                htmlRendu += `<img src="${pb.files.getURL(bBase, bBase.image_base)}">`;
+
+                // Améliorations
+                const layers = toArray(user.expand?.ameliorations_possedees);
+                layers.forEach(l => {
+                    if (l.bateau === user.bateau_actuel) {
+                        htmlRendu += `<img src="${pb.files.getURL(l, l.image_layer)}">`;
+                    }
+                });
+
+                vis.innerHTML = htmlRendu;
+
+                // Boutique
+                const all = await pb.collection('ameliorations').getFullList({ filter: `bateau = "${user.bateau_actuel}"` });
+
+                const cardHtml = (u, owned) => {
+                    const desc = u.id_technique ? u.id_technique.split(']').pop().trim() : "Équipement";
+                    return `
+                    <div class="card-item">
+                        <div class="item-info">
+                            <h4>${u.nom}</h4>
+                            <p class="desc-tech">${desc}</p>
+                        </div>
+                        <div class="item-action">
+                            <span class="prix-badge">${owned ? '✅' : u.prix + ' 🪙'}</span>
+                            ${owned
+                            ? `<button class="btn-action btn-sell" onclick="revendre('${u.id}', ${Math.floor(u.prix * 0.5)})">Vendre</button>`
+                            : `<button class="btn-action btn-buy" onclick="acheter('${u.id}', ${u.prix})">Acheter</button>`
+                        }
+                        </div>
+                    </div>`;
+                };
+
+                document.getElementById('zone-boutique').innerHTML = all.filter(u => !possessIds.includes(u.id)).map(u => cardHtml(u, false)).join('') || "Plus d'articles";
+                document.getElementById('zone-equipe').innerHTML = all.filter(u => possessIds.includes(u.id)).map(u => cardHtml(u, true)).join('') || "Rien d'équipé";
+
+            } catch (e) { console.error(e); }
+        }
+
+        async function acheter(id, prix) {
+            if (user.points < prix) return notify("Or insuffisant !");
+            try {
+                const currentList = toArray(user.ameliorations_possedees);
+                await pb.collection('users').update(user.id, { points: user.points - prix, ameliorations_possedees: [...currentList, id] });
+                notify("Installé !"); await init();
+            } catch (e) { notify("Erreur de transaction"); }
+        }
+
+        async function revendre(id, prixReprise) {
+            try {
+                const newList = toArray(user.ameliorations_possedees).filter(itemId => itemId !== id);
+                await pb.collection('users').update(user.id, { points: user.points + prixReprise, ameliorations_possedees: newList });
+                notify("Vendu !"); await init();
+            } catch (e) { notify("Erreur de revente"); }
+        }
+
+        async function vendreBateau() {
+            if (!confirm("Vendre le navire ?")) return;
+            await pb.collection('users').update(user.id, { points: user.points + 500, bateau_actuel: null, ameliorations_possedees: [] });
+            await init();
+        }
+
+        init();
+    </script>
+</body>
+
+</html>
