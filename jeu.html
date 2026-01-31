@@ -313,6 +313,8 @@
             document.getElementById('ecran-quiz').classList.add('hidden');
             document.getElementById('ecran-victoire').classList.remove('hidden');
             document.getElementById('etoiles-finales').innerText = etoilesGagnees;
+
+            lancerAnimations(etoilesGagnees / quizData.length);
         }
 
         /**
