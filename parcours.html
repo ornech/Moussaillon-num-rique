@@ -26,14 +26,13 @@
         <div class="score-badge trésor" onclick="window.location.href='port.html'" style="cursor:pointer;">
             <div class="piece-animee">🪙</div>
             <div>
-                <span id="points-eleve">0</span><br>
+                <span id="points-port">0</span><br>
                 <small>ALLER AU PORT ⚓</small>
             </div>
         </div>
     </div>
 
-    <div id="liste-missions">
-    </div>
+    <div id="liste-missions"></div>
 
     <script>
         const pb = new PocketBase('http://127.0.0.1:8090');
@@ -43,7 +42,7 @@
         }
 
         let toutesLesMissions = [];
-        let idsTermines = [];
+        let idsTermines = {}; // Stockage sous forme d'objet { id_mission: dernier_score_pourcentage }
 
         async function chargerParcours() {
             const user = pb.authStore.model;
@@ -51,18 +50,29 @@
             document.getElementById('points-eleve').innerText = user.points || 0;
 
             try {
+                // 1. Récupération de toutes les activités
                 toutesLesMissions = await pb.collection('activites').getFullList();
-                try {
-                    const historique = await pb.collection('historique').getFullList({
-                        filter: pb.filter('eleve = {:id}', { id: user.id })
-                    });
-                    idsTermines = historique.map(h => h.activite);
-                } catch (histErr) { console.warn("L'historique n'a pas pu être chargé"); }
+
+                // 2. Récupération de l'historique trié par date décroissante (-created)
+                const historique = await pb.collection('historique').getFullList({
+                    filter: pb.filter('eleve = {:id}', { id: user.id }),
+                    sort: '-created'
+                });
+
+                // 3. Identification du DERNIER score pour chaque activité
+                idsTermines = {};
+                historique.forEach(h => {
+                    if (!(h.activite in idsTermines)) {
+                        const pourcentage = h.total > 0 ? Math.round((h.score / h.total) * 100) : 0;
+                        idsTermines[h.activite] = pourcentage;
+                    }
+                });
 
                 afficherMenuUnivers();
+
             } catch (err) {
-                console.error("Erreur fatale :", err);
-                document.getElementById('liste-missions').innerHTML = "<p style='text-align:center;'>Erreur de connexion.</p>";
+                console.error("Erreur de chargement :", err);
+                document.getElementById('liste-missions').innerHTML = "<p style='text-align:center;'>Erreur de connexion aux données.</p>";
             }
         }
 
@@ -80,8 +90,7 @@
                             <div style="color:var(--primary); font-weight:bold;">Entrer →</div>
                         </div>
                     `).join('')}
-                </div>
-            `;
+                </div>`;
         }
 
         function afficherMenuRubriques(uni) {
@@ -102,8 +111,7 @@
                             <div style="color:var(--primary); font-weight:bold;">Voir les missions →</div>
                         </div>
                     `).join('')}
-                </div>
-            `;
+                </div>`;
         }
 
         function afficherMissionsFinales(uni, rub) {
@@ -112,28 +120,30 @@
 
             container.innerHTML = `
                 <div class="nav-header">
-                    <span class="link-retour" onclick="afficherMenuRubriques('${uni.replace(/'/g, "\\'")}')">← Retour à ${uni}</span>
+                    <span class="link-retour" onclick="afficherMenuRubriques('${uni.replace(/'/g, "\\'")}')">← Retour</span>
                 </div>
                 <h2>${rub}</h2>
                 <div class="grid-missions">
                     ${missions.map(m => {
-                const estFait = idsTermines.includes(m.id);
+                const dernierScore = idsTermines[m.id];
+                const aTente = dernierScore !== undefined;
+                const estParfait = aTente && dernierScore === 100;
+
                 return `
-                            <div class="carte-mission ${estFait ? 'mission-terminee' : ''}" onclick="lancerMission('${m.id}')">
-                                <h3>${m.titre} ${estFait ? '✅' : ''}</h3>
-                                <div style="color: ${estFait ? '#10b981' : 'var(--primary)'}; font-weight: bold; margin-top: 10px;">
-                                    ${estFait ? 'RÉUSSI ! ⭐' : 'EXPLORER →'}
+                            <div class="carte-mission ${estParfait ? 'mission-terminee' : ''}" onclick="lancerMission('${m.id}')">
+                                <h3>${m.titre} ${estParfait ? '✅' : ''}</h3>
+                                <div style="color: ${estParfait ? '#10b981' : (aTente ? '#f59e0b' : 'var(--primary)')}; font-weight: bold; margin-top: 10px;">
+                                    ${estParfait ? 'RÉUSSI ! ⭐' : (aTente ? `SCORE : ${dernierScore}% 🔄` : 'EXPLORER →')}
                                 </div>
-                            </div>
-                        `;
+                            </div>`;
             }).join('')}
-                </div>
-            `;
+                </div>`;
         }
 
         function lancerMission(id) { window.location.href = `jeu.html?id=${id}`; }
         function deconnexion() { pb.authStore.clear(); window.location.href = 'index.html'; }
 
+        // Lancement initial
         chargerParcours();
     </script>
 </body>

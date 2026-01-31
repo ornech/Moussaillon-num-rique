@@ -267,47 +267,57 @@
          * 💾 ENREGISTREMENT (Responsabilité technique)
          */
         async function terminerMission() {
-            console.log("-----------------------------------------");
-            console.log("💾 TENTATIVE D'ENREGISTREMENT DU SCORE...");
-
-            document.getElementById('p-container').style.visibility = 'hidden';
-            document.getElementById('p-text').style.visibility = 'hidden';
-
             try {
-                // 1. ARCHIVAGE : Création de la trace dans l'historique
-                const hData = { "eleve": userId, "activite": activiteId, "score": etoilesGagnees, "total": quizData.length };
-                console.log("📡 Envoi à historique...", hData);
-                await pb.collection('historique').create(hData);
-
-                // 2. CONTRÔLE : Vérification de l'antériorité pour éviter le "farm" de points
-                const check = await pb.collection('historique').getList(1, 2, {
-                    filter: `eleve="${userId}" && activite="${activiteId}"`
+                // 1. RECHERCHE de la meilleure performance enregistrée
+                const check = await pb.collection('historique').getList(1, 1, {
+                    filter: `eleve = "${userId}" && activite = "${activiteId}"`
                 });
 
-                // 3. RÉCOMPENSE : Incrémentation atomique du score utilisateur
-                if (check.totalItems <= 1) {
-                    console.log("🪙 Premier passage : Crédit des étoiles...");
-                    const updated = await pb.collection('users').update(userId, { "points+": etoilesGagnees });
-                    document.getElementById('points-eleve').innerText = updated.points;
+                // État avant enregistrement du nouvel essai
+                const dejaReussiTotal = check.totalItems > 0 && (check.items[0].score >= check.items[0].total);
+
+                const hData = {
+                    "eleve": userId,
+                    "activite": activiteId,
+                    "score": etoilesGagnees,
+                    "total": quizData.length
+                };
+
+                // 2. MISE À JOUR de l'historique (Upsert)
+                if (check.totalItems > 0) {
+                    // On ne met à jour l'historique que si le nouveau score est meilleur ou égal
+                    if (etoilesGagnees >= check.items[0].score) {
+                        await pb.collection('historique').update(check.items[0].id, hData);
+                    }
                 } else {
-                    console.log("⚓ Déjà exploré : Historique créé mais aucun point ajouté.");
+                    await pb.collection('historique').create(hData);
+                }
+
+                // 3. LOGIQUE DE GAIN
+                // On crédite si l'activité n'avait JAMAIS été réussie à 100% jusqu'ici
+                if (!dejaReussiTotal && etoilesGagnees > 0) {
+                    console.log("🪙 Crédit des points : " + etoilesGagnees);
+                    const userUpdate = await pb.collection('users').update(userId, {
+                        "points+": etoilesGagnees
+                    });
+                    document.getElementById('points-eleve').innerText = userUpdate.points;
+                } else {
+                    console.log("⚓ Aucun crédit : activité déjà validée à 100% ou score nul.");
                 }
 
             } catch (err) {
-                console.error("☠️ ALERTE : Échec communication PocketBase !", err);
+                console.error("☠️ Erreur PocketBase :", err.message);
             }
 
-            // Affichage des résultats finaux
+            // UI Finale
             document.getElementById('ecran-quiz').classList.add('hidden');
             document.getElementById('ecran-victoire').classList.remove('hidden');
             document.getElementById('etoiles-finales').innerText = etoilesGagnees;
-
-            lancerAnimations(etoilesGagnees / quizData.length);
         }
 
         /**
-         * 🎉 CÉLÉBRATIONS (Comportement système réel)
-         */
+        * 🎉 CÉLÉBRATIONS (Comportement système réel)
+        */
         function lancerAnimations(ratio) {
             const h1 = document.getElementById('titre-victoire');
             if (ratio === 1) {
