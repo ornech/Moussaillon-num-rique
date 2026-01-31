@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Mes Missions - Aventure</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase/dist/pocketbase.umd.js"></script>
+</head>
+
+<body>
+    <div class="header-aventure">
+        <div
+            style="display: flex; align-items: center; gap: 15px; background: rgba(255,255,255,0.8); padding: 10px 20px; border-radius: 50px;">
+            <div style="font-size: 40px;">👤</div>
+            <div>
+                <h2 id="nom-eleve" style="margin:0; color: #4E2A1E;">Gabriel</h2>
+                <small onclick="deconnexion()" style="cursor:pointer; color: #999;">Déconnexion 🚪</small>
+            </div>
+        </div>
+
+        <div class="score-badge">
+            <span id="points-eleve" style="font-size: 1.8rem; font-weight: 900;">81</span><br>
+            <small>ÉTOILES ⭐</small>
+        </div>
+    </div>
+
+    <div class="grid-missions" id="liste-missions">
+        <p>Chargement des missions...</p>
+    </div>
+    <script>
+        const pb = new PocketBase('http://127.0.0.1:8090');
+
+        if (!pb.authStore.isValid) {
+            window.location.href = 'index.html';
+        }
+
+        async function chargerParcours() {
+            const user = pb.authStore.model;
+            document.getElementById('nom-eleve').innerText = user.name || "Aventurier";
+            document.getElementById('points-eleve').innerText = user.points || 0;
+
+            try {
+                // 1. Récupération des missions (Requête la plus simple possible)
+                let missions = await pb.collection('activites').getFullList();
+
+                // 2. Tentative de récupération de l'historique (SÉCURISÉE)
+                let idsTermines = [];
+                try {
+                    const historique = await pb.collection('historique').getFullList({
+                        filter: pb.filter('eleve = {:id}', { id: user.id })
+                    });
+                    idsTermines = historique.map(h => h.activite);
+                } catch (histErr) {
+                    // Si l'historique plante, on affiche juste une erreur en console mais on continue !
+                    console.warn("L'historique n'a pas pu être chargé (vérifie tes API Rules) :", histErr);
+                }
+
+                // 3. Tri manuel blindé (on vérifie que created existe avant de comparer)
+                missions.sort((a, b) => {
+                    if (!a.created || !b.created) return 0;
+                    return b.created.localeCompare(a.created);
+                });
+
+                const container = document.getElementById('liste-missions');
+
+                if (!missions || missions.length === 0) {
+                    container.innerHTML = '<p>Aucune mission disponible.</p>';
+                    return;
+                }
+
+                // 4. Construction du HTML
+                container.innerHTML = missions.map(m => {
+                    const estFait = idsTermines.includes(m.id);
+                    return `
+                        <div class="carte-mission ${estFait ? 'mission-terminee' : ''}" onclick="lancerMission('${m.id}')">
+                            <span class="univers-tag">${m.univers || 'Général'}</span>
+                            <h3>${m.titre} ${estFait ? '✅' : ''}</h3>
+                            <div style="color: ${estFait ? '#10b981' : 'var(--primary)'}; font-weight: bold; margin-top: 20px;">
+                                ${estFait ? 'RÉUSSI ! ⭐' : 'EXPLORER →'}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+            } catch (err) {
+                console.error("Erreur fatale lors du chargement :", err);
+                document.getElementById('liste-missions').innerHTML = "<p style='color:red;'>Erreur de connexion aux missions. Vérifie PocketBase.</p>";
+            }
+        }
+
+        function lancerMission(id) {
+            window.location.href = `jeu.html?id=${id}`;
+        }
+
+        async function terminerMission() {
+            // Calcul du score final
+            const scoreFinal = etoilesGagneesSession;
+            const totalQuestions = quizData.length;
+
+            try {
+                // 1. On tente d'enregistrer dans l'historique
+                await pb.collection('historique').create({
+                    "eleve": user.id,
+                    "activite": activiteId,
+                    "score": scoreFinal,
+                    "total": totalQuestions
+                });
+                console.log("Historique enregistré avec succès !");
+
+                // 2. On vérifie si c'est la première fois pour donner les points
+                const dejaFait = await pb.collection('historique').getList(1, 1, {
+                    filter: pb.filter('eleve = {:user} && activite = {:act}', {
+                        user: user.id,
+                        act: activiteId
+                    })
+                });
+
+                // Si c'est le seul enregistrement (celui qu'on vient de créer), c'est que c'est la 1ère fois
+                if (dejaFait.totalItems <= 1) {
+                    const nouveauTotal = (user.points || 0) + scoreFinal;
+                    await pb.collection('users').update(user.id, { points: nouveauTotal });
+                    document.getElementById('points-eleve').innerText = nouveauTotal;
+                }
+
+            } catch (err) {
+                console.error("Erreur lors de l'enregistrement de l'historique :", err);
+                // On affiche l'erreur dans la console pour voir si c'est une 400 ou 403
+            }
+
+            // Affichage de l'écran de victoire quoi qu'il arrive
+            document.getElementById('ecran-quiz').classList.add('hidden');
+            document.getElementById('ecran-victoire').classList.remove('hidden');
+            document.getElementById('etoiles-finales').innerText = scoreFinal;
+            document.getElementById('score-final-ratio').innerText = `${scoreFinal} / ${totalQuestions}`;
+
+            lancerCelebrationAdaptee(scoreFinal, totalQuestions);
+        }
+
+        function deconnexion() {
+            pb.authStore.clear();
+            window.location.href = 'index.html';
+        }
+
+        chargerParcours();
+    </script>
+
+</body>
+
+</html>

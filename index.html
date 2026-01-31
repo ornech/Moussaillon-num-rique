@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Bienvenue Aventurier !</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase/dist/pocketbase.umd.js"></script>
+</head>
+<body>
+    <div class="login-container">
+        <div style="font-size: 60px;">🎒</div>
+        <h1 style="margin: 10px 0;">Salut !</h1>
+        
+        <div id="etape-pseudo">
+            <p>Ton pseudo d'explorateur :</p>
+            <input type="text" id="username" placeholder="Ex: PetitLoup">
+            <button onclick="verifierPseudo()">SUIVANT</button>
+        </div>
+
+        <div id="etape-pin" style="display:none;">
+            <p id="label-pin">Taper ton code PIN (4 chiffres) :</p>
+            <input type="password" id="pincode" maxlength="4" inputmode="numeric" placeholder="****" style="text-align:center; letter-spacing: 10px;">
+            <button onclick="connexionFinale()" id="btn-login">ENTRER</button>
+            <button onclick="retour()" style="background:none; box-shadow:none; color:#999; font-size: 0.8rem; margin-top:10px;">Retour</button>
+        </div>
+
+        <p id="message" style="color:red; display:none; margin-top:15px; font-weight:bold;"></p>
+    </div>
+
+    <script>
+        const pb = new PocketBase('http://127.0.0.1:8090');
+        let modeCreation = false;
+
+        function retour() {
+            document.getElementById('etape-pseudo').style.display = 'block';
+            document.getElementById('etape-pin').style.display = 'none';
+        }
+
+
+async function verifierPseudo() {
+    const pseudo = document.getElementById('username').value.trim();
+    if (!pseudo) return alert("Tape ton nom !");
+
+    try {
+        // On cherche si un utilisateur a ce pseudo via une requête de liste simple
+        // Note : Assure-toi que "List/Search rule" est VIDE dans API Rules
+        const records = await pb.collection('users').getList(1, 1, {
+            filter: `name = "${pseudo}"`
+        });
+        
+        modeCreation = (records.items.length === 0);
+        
+        if (modeCreation) {
+            document.getElementById('label-pin').innerText = "Nouveau ici ? Choisis un code PIN (4 chiffres) :";
+        } else {
+            document.getElementById('label-pin').innerText = "Bon retour ! Tape ton code PIN :";
+        }
+        
+        document.getElementById('etape-pseudo').style.display = 'none';
+        document.getElementById('etape-pin').style.display = 'block';
+    } catch (err) {
+        console.error("Erreur verification:", err);
+        alert("Erreur de connexion au serveur.");
+    }
+}
+
+
+
+        async function connexionFinale() {
+            const pseudo = document.getElementById('username').value.trim();
+            const pin = document.getElementById('pincode').value.trim();
+            const btn = document.getElementById('btn-login');
+
+            if (pin.length < 4) return alert("Le code doit faire 4 chiffres !");
+
+            btn.innerText = "Ouverture...";
+
+            try {
+                if (modeCreation) {
+                    // CRÉATION
+                    await pb.collection('users').create({
+                        "username": pseudo,
+                        "password": pin, // Le code PIN sert de mot de passe
+                        "passwordConfirm": pin,
+                        "name": pseudo,
+                        "points": 0
+                    });
+                }
+                
+                // CONNEXION
+                const authData = await pb.collection('users').authWithPassword(pseudo, pin);
+                localStorage.setItem('user', JSON.stringify(authData.record));
+                window.location.href = 'parcours.html';
+
+            } catch (err) {
+                alert("Erreur : Code PIN incorrect ou problème réseau.");
+                btn.innerText = "ENTRER";
+            }
+        }
+    </script>
+</body>
+</html>

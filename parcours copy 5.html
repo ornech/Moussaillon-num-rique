@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Mes Missions - Aventure</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase/dist/pocketbase.umd.js"></script>
+</head>
+
+<body>
+    <div class="header-aventure">
+        <div
+            style="display: flex; align-items: center; gap: 15px; background: rgba(255,255,255,0.8); padding: 10px 20px; border-radius: 50px;">
+            <div style="font-size: 40px;">👤</div>
+            <div>
+                <h2 id="nom-eleve" style="margin:0; color: #4E2A1E;">Explorateur</h2>
+                <small onclick="deconnexion()" style="cursor:pointer; color: #999;">Déconnexion 🚪</small>
+            </div>
+        </div>
+        <div class="score-badge">
+            <span id="points-eleve" style="font-size: 1.8rem; font-weight: 900;">0</span><br>
+            <small>ÉTOILES ⭐</small>
+        </div>
+    </div>
+
+    <div id="liste-missions">
+        <p style="text-align:center; margin-top:50px;">Chargement des missions...</p>
+    </div>
+
+    <script>
+        const pb = new PocketBase('http://127.0.0.1:8090');
+
+        if (!pb.authStore.isValid) {
+            window.location.href = 'index.html';
+        }
+
+        let toutesLesMissions = [];
+        let idsTermines = [];
+
+        async function chargerParcours() {
+            const user = pb.authStore.model;
+            document.getElementById('nom-eleve').innerText = user.name || "Aventurier";
+            document.getElementById('points-eleve').innerText = user.points || 0;
+
+            try {
+                toutesLesMissions = await pb.collection('activites').getFullList();
+                try {
+                    const historique = await pb.collection('historique').getFullList({
+                        filter: pb.filter('eleve = {:id}', { id: user.id })
+                    });
+                    idsTermines = historique.map(h => h.activite);
+                } catch (histErr) { console.warn("L'historique n'a pas pu être chargé"); }
+
+                afficherMenuUnivers();
+            } catch (err) {
+                console.error("Erreur fatale :", err);
+                document.getElementById('liste-missions').innerHTML = "<p style='color:red; text-align:center;'>Erreur de connexion.</p>";
+            }
+        }
+
+        function afficherMenuUnivers() {
+            const container = document.getElementById('liste-missions');
+            const listeUnivers = [...new Set(toutesLesMissions.map(m => m.univers))].filter(u => u);
+
+            container.innerHTML = `
+                <h2 style="text-align:center; margin: 40px 0;">Choisis ton domaine</h2> 
+                <div class="grid-missions">
+                    ${listeUnivers.map(uni => `
+                        <div class="carte-mission" onclick="afficherMenuRubriques('${uni.replace(/'/g, "\\'")}')">
+                            <div style="font-size: 60px; margin-bottom:10px;">📂</div>
+                            <h3 style="margin:0;">${uni}</h3>
+                            <p style="color:var(--primary); font-weight:bold; margin-top:15px;">Entrer →</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function afficherMenuRubriques(uni) {
+            const container = document.getElementById('liste-missions');
+            const missionsDuDomaine = toutesLesMissions.filter(m => m.univers === uni);
+            const listeRubriques = [...new Set(missionsDuDomaine.map(m => m.rubrique))].filter(r => r);
+
+            container.innerHTML = `
+                <div class="nav-header">
+                    <a class="link-retour" onclick="afficherMenuUnivers()"><span>←</span> Retour aux Univers</a>
+                </div>
+                <h2 style="text-align:center; margin: 30px 0;">${uni}</h2>
+                <div class="grid-missions">
+                    ${listeRubriques.map(rub => `
+                        <div class="carte-mission" onclick="afficherMissionsFinales('${uni.replace(/'/g, "\\'")}', '${rub.replace(/'/g, "\\'")}')">
+                            <div style="font-size: 50px; margin-bottom:10px;">🔖</div>
+                            <h3 style="margin:0;">${rub}</h3>
+                            <p style="color:var(--primary); font-weight:bold; margin-top:15px;">Voir les missions →</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function afficherMissionsFinales(uni, rub) {
+            const container = document.getElementById('liste-missions');
+            const missions = toutesLesMissions.filter(m => m.univers === uni && m.rubrique === rub);
+            missions.sort((a, b) => (b.created || "").localeCompare(a.created || ""));
+
+            container.innerHTML = `
+                <div class="nav-header">
+                    <a class="link-retour" onclick="afficherMenuRubriques('${uni.replace(/'/g, "\\'")}')"><span>←</span> Retour à ${uni}</a>
+                </div>
+                <h2 style="text-align:center; margin: 30px 0;">${rub}</h2>
+                <div class="grid-missions">
+                    ${missions.map(m => {
+                const estFait = idsTermines.includes(m.id);
+                return `
+                            <div class="carte-mission ${estFait ? 'mission-terminee' : ''}" onclick="lancerMission('${m.id}')">
+                                <h3 style="margin:0;">${m.titre} ${estFait ? '✅' : ''}</h3>
+                                <div style="color: ${estFait ? '#10b981' : 'var(--primary)'}; font-weight: bold; margin-top: 15px;">
+                                    ${estFait ? 'RÉUSSI ! ⭐' : 'EXPLORER →'}
+                                </div>
+                            </div>
+                        `;
+            }).join('')}
+                </div>
+            `;
+        }
+
+        function lancerMission(id) { window.location.href = `jeu.html?id=${id}`; }
+        function deconnexion() { pb.authStore.clear(); window.location.href = 'index.html'; }
+
+        chargerParcours();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Mes Missions - Aventure</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase/dist/pocketbase.umd.js"></script>
+</head>
+
+<body>
+    <div class="header-aventure">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div style="font-size: 40px;">👤</div>
+            <div>
+                <h2 id="nom-eleve" style="margin:0;">Explorateur</h2>
+                <small onclick="deconnexion()" style="cursor:pointer; color: #999;">Déconnexion 🚪</small>
+            </div>
+        </div>
+        <div class="score-badge">
+            <span id="points-eleve" style="font-size: 1.8rem; font-weight: 900;">0</span><br>
+            <small>ÉTOILES ⭐</small>
+        </div>
+    </div>
+
+    <div class="grid-missions" id="liste-missions">
+        <p>Chargement des missions...</p>
+    </div>
+
+    <script>
+        // 1. Initialisation
+        const pb = new PocketBase('http://127.0.0.1:8090');
+
+        // 2. Vérification de sécurité : si pas connecté -> retour à l'index
+        if (!pb.authStore.isValid) {
+            window.location.href = 'index.html';
+        }
+
+        async function chargerParcours() {
+            // Récupération des infos de l'élève connecté
+            const user = pb.authStore.model;
+            document.getElementById('nom-eleve').innerText = user.name || "Aventurier";
+            document.getElementById('points-eleve').innerText = user.points || 0;
+
+            try {
+                // 1. On récupère la liste sans demander de tri au serveur
+                let missions = await pb.collection('activites').getFullList();
+
+                // 2. On trie manuellement : les plus récents (ID le plus grand) en premier
+                missions.sort((a, b) => b.created.localeCompare(a.created));
+
+                const container = document.getElementById('liste-missions');
+
+                if (missions.length === 0) {
+                    container.innerHTML = '<p>Aucune mission disponible pour le moment.</p>';
+                    return;
+                }
+
+                // 3. Affichage
+                container.innerHTML = missions.map(m => `
+        <div class="carte-mission" onclick="lancerMission('${m.id}')">
+            <span class="univers-tag">${m.univers || 'Général'}</span>
+            <h3>${m.titre}</h3>
+            <div style="color: var(--primary); font-weight: bold; margin-top: 20px;">EXPLORER →</div>
+        </div>
+    `).join('');
+
+            } catch (err) {
+                console.error("Erreur :", err);
+            }
+        }
+
+        // Fonction pour envoyer l'ID à la page de jeu
+        function lancerMission(id) {
+            // On stocke l'ID et on redirige
+            localStorage.setItem('act_id', id);
+            window.location.href = `jeu.html?id=${id}`;
+        }
+
+        // Fonction de déconnexion
+        function deconnexion() {
+            pb.authStore.clear();
+            window.location.href = 'index.html';
+        }
+
+        // Lancement au chargement de la page
+        chargerParcours();
+    </script>
+</body>
+
+</html>

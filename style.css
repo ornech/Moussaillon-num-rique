@@ -1,0 +1,207 @@
+:root {
+    --primary: #10b981;
+    --secondary: #f59e0b;
+    --bg-app: #fefce8;
+    --text: #451a03;
+    --card-bg: #ffffff;
+}
+
+body {
+    background-color: var(--bg-app);
+    color: var(--text);
+    font-family: 'Fredoka', sans-serif;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* Centre tout le contenu du body */
+}
+
+/* Header unifié */
+.header-aventure {
+    background: url('image-fond.png') no-repeat center center;
+    background-size: cover;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 40px;
+    border-radius: 40px;
+    border: 4px solid #FFD700;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    min-height: 120px;
+    width: 90%;
+    /* Même largeur que la grille */
+    max-width: 900px;
+    margin: 20px 0;
+    box-sizing: border-box;
+}
+
+/* Zone de contenu principale */
+#liste-missions {
+    width: 90%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Grille unifiée */
+.grid-missions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 30px;
+    width: 100%;
+    margin: 0 auto;
+    padding-bottom: 50px;
+}
+
+/* Cartes corrigées pour éviter la superposition */
+.carte-mission {
+    background: var(--card-bg);
+    padding: 30px;
+    border-radius: 40px;
+    border-bottom: 8px solid #d1d5db;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+    /* Crucial pour l'espacement */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.carte-mission:hover {
+    transform: translateY(-5px);
+    border-bottom-color: var(--secondary);
+}
+
+/* Style du lien retour */
+.nav-header {
+    padding: 10px 0;
+    text-align: left;
+    /* Aligné à gauche du bloc */
+}
+
+.link-retour {
+    cursor: pointer;
+    color: #6b7280;
+    font-weight: bold;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    transition: color 0.2s;
+}
+
+.link-retour:hover {
+    color: var(--primary);
+}
+
+.score-badge {
+    background: var(--primary);
+    color: white;
+    padding: 10px 25px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 4px 0 0 #059669;
+}
+
+
+
+.port-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Zone de rendu du bateau */
+.chantier-naval {
+    position: relative;
+    width: 100%;
+    height: 600px;
+    background: linear-gradient(180deg, #38bdf8 0%, #0369a1 100%);
+    border-radius: 40px;
+    border: 10px solid #92400e;
+    /* Bordure boisée */
+    box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+/* Conteneur de superposition (Stacking) */
+.navire-hd {
+    position: relative;
+    width: 800px;
+    height: 500px;
+    display: grid;
+    /* Les enfants s'empilent dans la même grille */
+    place-items: center;
+    animation: tangageLent 5s ease-in-out infinite;
+}
+
+/* Tous les calques du navire (Base + Upgrades) */
+.navire-hd img {
+    grid-area: 1 / 1;
+    /* Tous sur la première ligne/colonne */
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 15px 10px rgba(0, 0, 0, 0.3));
+}
+
+/* Design des cartes Boutique */
+.boutique-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 25px;
+    margin-top: 40px;
+}
+
+.item-achat {
+    background: #334155;
+    padding: 20px;
+    border-radius: 25px;
+    border: 3px solid #475569;
+    transition: transform 0.2s, border-color 0.2s;
+}
+
+.item-achat:hover {
+    transform: translateY(-5px);
+    border-color: #fbbf24;
+}
+
+button {
+    background: #f59e0b;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #b45309;
+}
+
+button:active {
+    transform: translateY(3px);
+    box-shadow: none;
+}
+
+button:disabled {
+    background: #475569;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+@keyframes tangageLent {
+
+    0%,
+    100% {
+        transform: rotate(-1.5deg) translateY(0);
+    }
+
+    50% {
+        transform: rotate(1.5deg) translateY(-15px);
+    }
+}

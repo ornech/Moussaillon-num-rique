@@ -1,0 +1,222 @@
+:root {
+    --primary: #10b981;    /* Vert Émeraude */
+    --secondary: #f59e0b;  /* Ambre */
+    --bg-app: #fefce8;     /* Crème / Jaune très clair */
+    --text: #451a03;       /* Marron terre */
+    --card-bg: #ffffff;
+}
+
+body {
+    background-color: var(--bg-app);
+    color: var(--text);
+    font-family: 'Fredoka', sans-serif;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* Conteneur de login */
+.login-container {
+    margin: auto;
+    background: var(--card-bg);
+    padding: 40px;
+    border-radius: 40px;
+    border-bottom: 10px solid #eab308;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    max-width: 350px;
+}
+
+input[type="text"] {
+    width: 100%;
+    padding: 15px;
+    margin: 20px 0;
+    border: 3px solid #f3f4f6;
+    border-radius: 20px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    box-sizing: border-box;
+    outline: none;
+}
+
+input[type="text"]:focus { border-color: var(--secondary); }
+
+button {
+    width: 100%;
+    background: var(--secondary);
+    color: white;
+    border: none;
+    padding: 15px;
+    border-radius: 20px;
+    font-size: 1.2rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 0 0 #d97706;
+    transition: transform 0.1s;
+}
+
+button:active { transform: translateY(4px); box-shadow: none; }
+
+/* Styles Parcours */
+.header-aventure {
+    /* Intégration de l'image */
+        background: url('image-fond.png') no-repeat center center;
+        background-size: cover;
+        /* L'image remplit tout l'espace */
+    
+        /* Mise en forme du cartouche */
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 40px;
+        border-radius: 25px;
+        /* Pour arrondir comme sur ton image */
+        border: 4px solid #FFD700;
+        /* Bordure jaune dorée */
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    
+        /* Dimensions */
+        min-height: 120px;
+        width: 100%;
+        max-width: 900px;
+        margin: 20px auto;
+        overflow: hidden;
+}
+
+.score-badge {
+    background: var(--primary);
+    color: white;
+    padding: 10px 25px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 4px 0 0 #059669;
+}
+
+.grid-missions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 25px;
+    max-width: 900px;
+    margin: 0 auto;
+    width: 90%;
+}
+
+.carte-mission {
+    background: var(--card-bg);
+    padding: 30px;
+    border-radius: 40px;
+    border-bottom: 8px solid #d1d5db;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.carte-mission:hover {
+    transform: translateY(-5px);
+    border-color: var(--secondary);
+    border-bottom-color: #d97706;
+}
+
+.univers-tag {
+    background: #fef3c7;
+    color: #d97706;
+    padding: 5px 12px;
+    border-radius: 50px;
+    font-size: 0.7rem;
+    font-weight: bold;
+}
+
+/* Conteneur des tables de multiplication */
+.math-table-container {
+    background: #fffbeb;
+    border: 2px solid #f59e0b;
+    border-radius: 15px;
+    padding: 15px;
+    display: inline-block;
+}
+
+/* Tableau de numération */
+.math-num-table {
+    border-collapse: collapse;
+    margin: 20px 0;
+}
+.math-num-table th { background: #10b981; color: white; padding: 10px; border: 1px solid #ddd; }
+.math-num-table td { height: 40px; border: 1px solid #ddd; text-align: center; }
+
+/* Opérations posées */
+.math-op-posee {
+    font-family: 'Courier New', monospace;
+    font-size: 1.5rem;
+    text-align: right;
+    display: inline-block;
+    padding: 10px;
+}
+.op-result-line { border-top: 3px solid #333; margin-top: 5px; height: 10px; }
+
+/* Équations */
+.math-equation {
+    background: #f3f4f6;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 1.4rem;
+    text-align: center;
+    border-left: 5px solid #10b981;
+}
+
+
+.mission-terminee {
+    border-color: #0da572 !important;
+    opacity: 0.9;
+    background: #f0fdf4;
+}
+
+/* Conteneur principal de la grille */
+.grid-missions {
+    display: grid;
+    /* Crée des colonnes de 280px minimum, centrées automatiquement */
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 30px;
+    padding: 20px;
+    max-width: 1000px;
+    /* Limite la largeur pour que ça ne s'étale pas trop sur grand écran */
+    margin: 0 auto;
+    /* Centre tout le bloc horizontalement */
+    justify-items: center;
+    /* Centre chaque carte à l'intérieur de sa cellule */
+    align-items: start;
+}
+
+/* Style des cartes (Dossiers et Missions) */
+.carte-mission {
+    background: white;
+    border-radius: 30px;
+    padding: 40px 20px;
+    text-align: center;
+    width: 100%;
+    max-width: 320px;
+    /* Évite que les cartes ne deviennent géantes */
+    transition: all 0.3s ease;
+    cursor: pointer;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+    border: 3px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.carte-mission:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+    border-color: var(--primary);
+}
+
+/* Centrage du titre "Choisis ton domaine" */
+h2 {
+    text-align: center;
+    font-family: 'Fredoka', sans-serif;
+    color: #4E2A1E;
+    margin-top: 40px;
+    margin-bottom: 20px;
+    width: 100%;
+}

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission en cours - Aventure</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase/dist/pocketbase.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        .game-wrapper {
+            max-width: 600px;
+            margin: 0 auto 40px;
+            width: 90%;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Carte de Quiz (Basée sur ton style .carte-mission) */
+        .quiz-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 40px;
+            border-bottom: 8px solid #d1d5db;
+            text-align: center;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        /* Boutons de réponse avec effet 3D de ton CSS */
+        .btn-reponse {
+            background: #f3f4f6;
+            color: var(--text);
+            border: none;
+            padding: 20px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 6px 0 0 #d1d5db;
+            transition: transform 0.1s;
+        }
+
+        .btn-reponse:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* États de validation */
+        .btn-reponse.correct {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 6px 0 0 #059669;
+        }
+
+        .btn-reponse.wrong {
+            background: #ef4444;
+            color: white;
+            box-shadow: 0 6px 0 0 #991b1b;
+        }
+
+        /* Barre de progression */
+        .progress-container {
+            background: #e5e7eb;
+            height: 15px;
+            border-radius: 50px;
+            margin-bottom: 25px;
+            overflow: hidden;
+            border: 3px solid white;
+        }
+
+        #progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.4s ease-out;
+        }
+
+        #feedback {
+            font-size: 1.5rem;
+            margin-top: 20px;
+            font-weight: bold;
+            min-height: 1.5em;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header-aventure">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div style="font-size: 30px; cursor:pointer;" onclick="window.location.href='parcours.html'">🏠</div>
+            <div>
+                <h2 id="nom-eleve" style="margin:0;">Explorateur</h2>
+                <small id="titre-activite-header"
+                    style="color: var(--secondary); font-weight: bold;">Chargement...</small>
+            </div>
+        </div>
+        <div class="score-badge">
+            <span id="points-eleve" style="font-size: 1.8rem; font-weight: 900;">0</span><br>
+            <small>ÉTOILES ⭐</small>
+        </div>
+    </div>
+
+    <div class="game-wrapper">
+        <div id="ecran-cours" class="quiz-card">
+            <div id="contenu-activite" style="text-align: left; margin-bottom: 30px;">
+            </div>
+            <button onclick="lancerLeQuiz()">J'AI TOUT LU ! 🚀</button>
+        </div>
+
+        <div id="ecran-quiz" class="hidden">
+            <div class="progress-container">
+                <div id="progress-bar"></div>
+            </div>
+            <div class="quiz-card">
+                <h2 id="question-texte">---</h2>
+                <div id="options-grid" class="options-grid"></div>
+                <div id="feedback"></div>
+            </div>
+        </div>
+
+        <div id="ecran-victoire" class="hidden">
+            <div class="quiz-card" style="border-color: var(--primary);">
+                <div style="font-size: 80px; margin-bottom: 20px;">🏆</div>
+                <h1 style="color: var(--primary); margin: 0;">BRAVO CHAMPION !</h1>
+                <p style="font-size: 1.4rem; font-weight: bold; margin: 20px 0;">
+                    Tu as récolté <span id="etoiles-finales"
+                        style="color: var(--secondary); font-size: 2.5rem;">0</span> étoiles !
+                </p>
+                <button onclick="window.location.href='parcours.html'"
+                    style="background: var(--primary); box-shadow: 0 6px 0 0 #059669;">RETOURNER À L'AVENTURE
+                    🏠</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        const pb = new PocketBase('http://127.0.0.1:8090');
+
+        const params = new URLSearchParams(window.location.search);
+        const activiteId = params.get('id');
+
+        let quizData = [];
+        let indexQ = 0;
+        let etoilesGagneesSession = 0; // On gagne désormais 1 point par bonne réponse
+        let user = null;
+
+        async function init() {
+            if (!pb.authStore.isValid) window.location.href = 'index.html';
+            user = pb.authStore.model;
+
+            // Affichage profil : Persistance des données existantes
+            document.getElementById('nom-eleve').innerText = user.name || "Aventurier";
+            document.getElementById('points-eleve').innerText = user.points || 0;
+
+            try {
+                const record = await pb.collection('activites').getOne(activiteId);
+                document.getElementById('titre-activite-header').innerText = record.titre;
+                document.getElementById('contenu-activite').innerHTML = record.contenu;
+                quizData = record.quiz_json;
+            } catch (err) {
+                console.error("Erreur PocketBase:", err);
+            }
+        }
+
+        window.lancerLeQuiz = () => {
+            document.getElementById('ecran-cours').classList.add('hidden');
+            document.getElementById('ecran-quiz').classList.remove('hidden');
+            poserQuestion();
+        }
+
+        function poserQuestion() {
+            const q = quizData[indexQ];
+            document.getElementById('progress-bar').style.width = ((indexQ / quizData.length) * 100) + "%";
+            document.getElementById('question-texte').innerText = q.question;
+            document.getElementById('feedback').innerText = "";
+
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-reponse';
+                btn.innerText = opt;
+                btn.onclick = () => verifier(btn, opt, q.reponse);
+                grid.appendChild(btn);
+            });
+        }
+
+        async function verifier(btn, choix, correct) {
+            // Désactivation des clics pour éviter le spam
+            document.querySelectorAll('.btn-reponse').forEach(b => b.style.pointerEvents = 'none');
+
+            if (choix == correct) {
+                btn.classList.add('correct');
+                etoilesGagneesSession += 1; // Règle : 1 point par bonne réponse
+                document.getElementById('feedback').innerText = "Génial ! 🌟";
+            } else {
+                btn.classList.add('wrong');
+                document.getElementById('feedback').innerText = "Oups ! C'était " + correct;
+            }
+
+            indexQ++;
+            setTimeout(() => {
+                if (indexQ < quizData.length) {
+                    poserQuestion();
+                } else {
+                    terminerMission();
+                }
+            }, 1500);
+        }
+
+        async function terminerMission() {
+            // 1. Calcul de la nouvelle valeur (Ancien total + Gain session)
+            // On utilise || 0 pour éviter les erreurs si le champ est vide au début
+            const ancienScore = user.points || 0;
+            const nouveauTotal = ancienScore + etoilesGagneesSession;
+
+            try {
+                // 2. Appel asynchrone pour modifier l'enregistrement de l'élève
+                // L'ID est récupéré depuis la session active (pb.authStore.model.id)
+                await pb.collection('users').update(user.id, {
+                    points: nouveauTotal
+                });
+
+                // 3. Mise à jour de l'affichage local (Header)
+                // Pour que l'élève voie son nouveau score sans rafraîchir la page
+                document.getElementById('points-eleve').innerText = nouveauTotal;
+
+                // Affichage de l'écran de victoire (Célébration)
+                document.getElementById('ecran-quiz').classList.add('hidden');
+                document.getElementById('ecran-victoire').classList.remove('hidden');
+                document.getElementById('etoiles-finales').innerText = etoilesGagneesSession;
+                lancerCelebrationAdaptee(quizData.length - etoilesGagneesSession);
+
+            } catch (e) {
+                // Tension technique : si le Wi-Fi coupe ici, l'élève perd ses points
+                console.error("Échec de la persistance :", e);
+                alert("Oups ! Tes étoiles n'ont pas pu être envoyées au bateau. Vérifie ta connexion.");
+            }
+        }
+
+        function lancerCelebrationAdaptee(nbFautes) {
+            const colors = ['#10b981', '#f59e0b', '#ffffff']; // Vert, Ambre, Blanc
+
+            if (nbFautes === 0) {
+                // SANS FAUTE : Explosion continue pendant 3 secondes
+                const end = Date.now() + 3000;
+                (function frame() {
+                    confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 }, colors: colors });
+                    confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 }, colors: colors });
+                    if (Date.now() < end) requestAnimationFrame(frame);
+                }());
+            } else if (nbFautes <= 2) {
+                // PEU DE FAUTES : Une seule belle salve
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: colors
+                });
+            }
+            // SI TROP DE FAUTES : Pas de confettis, juste le score.
+        }
+
+        init();
+    </script>
+
+</body>
+
+</html>
