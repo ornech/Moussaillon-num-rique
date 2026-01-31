@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>activite en cours</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pocketbase/0.21.1/pocketbase.umd.js"></script>
+    <style>
+        .hidden {
+            display: none;
+        }
+
+        .correct {
+            color: green;
+        }
+
+        .wrong {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="zone-cours">
+        <h1 id="titre-activite">Chargement...</h1>
+        <div id="contenu-activite"></div>
+        <button id="btn-start-quiz">Lancer le Quiz</button>
+    </div>
+
+    <div id="zone-quiz" class="hidden">
+        <h2 id="question-texte"></h2>
+        <div id="options-container"></div>
+        <p id="feedback"></p>
+    </div>
+
+    <script type="module">
+        const pb = new PocketBase('http://127.0.0.1:8090');
+
+        // Extraction de l'ID activite depuis l'URL (?id=...)
+        const params = new URLSearchParams(window.location.search);
+        const activiteId = params.get('id');
+
+        let quizData = [];
+        let currentQuestionIndex = 0;
+        let scoreSession = 0;
+
+        async function initactivite() {
+            try {
+                const activite = await pb.collection('activites').getOne(activiteId);
+                document.getElementById('titre-activite').innerText = activite.titre;
+                document.getElementById('contenu-activite').innerHTML = activite.contenu;
+                quizData = activite.quiz_json; // Doit être un tableau d'objets question
+            } catch (err) {
+                console.error("Erreur de récupération :", err);
+            }
+        }
+
+        document.getElementById('btn-start-quiz').addEventListener('click', () => {
+            document.getElementById('zone-cours').classList.add('hidden');
+            document.getElementById('zone-quiz').classList.remove('hidden');
+            showQuestion();
+        });
+
+        function showQuestion() {
+            const q = quizData[currentQuestionIndex];
+            document.getElementById('question-texte').innerText = q.question;
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.innerText = opt;
+                btn.onclick = () => checkResponse(opt, q.reponse);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkResponse(choix, correct) {
+            if (choix === correct) {
+                scoreSession += 10; // Valeur arbitraire par bonne réponse
+                document.getElementById('feedback').innerText = "Bravo !";
+            } else {
+                document.getElementById('feedback').innerText = "Dommage...";
+            }
+
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                setTimeout(showQuestion, 1000);
+            } else {
+                finiractivite();
+            }
+        }
+
+        async function finiractivite() {
+            const user = pb.authStore.model;
+            if (!user) return alert("Session expirée");
+
+            // Calcul du nouveau total : Points actuels + points de la session
+            const nouveauTotal = (user.points || 0) + scoreSession;
+
+            try {
+                // Mise à jour atomique dans PocketBase
+                await pb.collection('users').update(user.id, {
+                    points: nouveauTotal
+                });
+                alert(`activite terminée ! Score : ${scoreSession}. Nouveau total : ${nouveauTotal}`);
+                window.location.href = 'parcours.html';
+            } catch (err) {
+                console.error("Échec de la mise à jour des points :", err);
+            }
+        }
+
+        if (activiteId) initactivite();
+    </script>
+</body>
+
+</html>

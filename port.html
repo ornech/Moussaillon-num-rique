@@ -27,13 +27,12 @@
             overflow: hidden;
         }
 
-        /* Notifications */
         #toast-container {
             position: fixed;
             top: 20px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 1000;
+            z-index: 3000;
         }
 
         .toast {
@@ -45,7 +44,6 @@
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
         }
 
-        /* Structure Header */
         .header-port {
             flex: 0 0 70px;
             background: var(--card-bg);
@@ -64,19 +62,49 @@
             min-height: 0;
         }
 
-        /* VIEWPORT ET COUCHES VISUELLES */
         .viewport {
             flex: 2;
             position: relative;
             background: linear-gradient(to bottom, #0284c7 0%, #0ea5e9 100%);
             border: 10px solid var(--bois);
             border-radius: 40px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
             overflow: hidden;
             aspect-ratio: 16 / 9;
             z-index: 1;
+        }
+
+        /* --- CORRECTION DU BOUTON CONCESSIONNAIRE --- */
+        .bouton-concessionnaire {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: var(--secondary);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 100;
+            /* Devant le navire et les reflets */
+            box-shadow: 0 5px 0 #b45309;
+            border: none;
+            transition: transform 0.1s;
+        }
+
+        .bouton-concessionnaire:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #b45309;
+        }
+
+        .limiteur-espace {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 45%;
+            z-index: 5;
+            pointer-events: none;
+            overflow: hidden;
         }
 
         .img-nuages-animes {
@@ -88,7 +116,6 @@
             object-fit: fill;
             z-index: 1;
             animation: defilementNuages 100s linear infinite;
-            pointer-events: none;
             opacity: 0.8;
         }
 
@@ -100,7 +127,6 @@
             height: 100%;
             object-fit: fill;
             z-index: 2;
-            pointer-events: none;
         }
 
         .img-mer-reflets {
@@ -111,7 +137,6 @@
             height: 100%;
             object-fit: fill;
             z-index: 2;
-            pointer-events: none;
             animation: fonduReflets 4s ease-in-out infinite;
         }
 
@@ -124,7 +149,7 @@
             display: grid;
             place-items: stretch;
             animation: tangage 5s ease-in-out infinite;
-            z-index: 3;
+            z-index: 15;
             pointer-events: none;
         }
 
@@ -135,11 +160,6 @@
             object-fit: fill;
         }
 
-        .img-coque {
-            filter: drop-shadow(0 15px 10px rgba(0, 0, 0, 0.3));
-        }
-
-        /* SIDEBAR ET CARTES */
         .sidebar-gestion {
             flex: 0 0 400px;
             display: flex;
@@ -161,13 +181,6 @@
         .scroll-content {
             overflow-y: auto;
             flex: 1;
-            padding-right: 5px;
-        }
-
-        .separator {
-            height: 8px;
-            background: var(--bg-app);
-            flex-shrink: 0;
         }
 
         .card-item {
@@ -176,46 +189,9 @@
             border-radius: 15px;
             margin-bottom: 8px;
             border: 1px solid #e5e7eb;
-            border-bottom: 3px solid #d1d5db;
             display: flex;
             align-items: center;
             gap: 10px;
-        }
-
-        .item-info {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .item-info h4 {
-            margin: 0;
-            font-size: 0.9rem;
-            color: var(--text);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .item-info .desc-tech {
-            font-size: 0.75rem;
-            color: #6b7280;
-            margin: 2px 0 0 0;
-        }
-
-        .item-action {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-end;
-            gap: 4px;
-            min-width: 90px;
-        }
-
-        .prix-badge {
-            font-size: 0.8rem;
-            font-weight: bold;
-            color: var(--secondary);
         }
 
         .btn-action {
@@ -224,28 +200,23 @@
             font-weight: bold;
             border-radius: 8px;
             padding: 6px 10px;
-            font-size: 0.75rem;
             color: white;
-            pointer-events: auto;
         }
 
         .btn-buy {
             background: var(--primary);
-            box-shadow: 0 3px 0 #059669;
         }
 
         .btn-sell {
             background: var(--danger);
-            box-shadow: 0 3px 0 #b91c1c;
         }
 
-        /* ANIMATIONS */
         @keyframes defilementNuages {
-            0% {
+            from {
                 transform: translateX(-100%);
             }
 
-            100% {
+            to {
                 transform: translateX(100%);
             }
         }
@@ -266,7 +237,7 @@
 
             0%,
             100% {
-                transform: rotate(-0.8deg) translateY(0);
+                transform: rotate(-0.8deg);
             }
 
             50% {
@@ -277,9 +248,7 @@
 </head>
 
 <body>
-
     <div id="toast-container"></div>
-
     <header class="header-port">
         <button class="btn-action btn-buy" onclick="location.href='parcours.html'">⬅ Retour</button>
         <h2 style="margin:0;">Atelier Naval</h2>
@@ -288,12 +257,14 @@
 
     <main class="main-container">
         <div class="viewport">
+            <div class="limiteur-espace" id="ciel"></div>
             <img src="images/nuages.png" class="img-nuages-animes">
             <img src="images/port_fond.png" class="img-fond-fixe">
             <img src="images/port_fond_reflets1.png" class="img-mer-reflets">
 
-            <button class="btn-action btn-sell" style="position:absolute; top:20px; right:20px; z-index:10;"
-                onclick="vendreBateau()">Vendre Navire (500 🪙)</button>
+            <button class="bouton-concessionnaire" onclick="window.location.href='concessionnaire.html'">
+                🚢 Acheter un nouveau navire
+            </button>
 
             <div id="visualisation" class="navire-render"></div>
         </div>
@@ -303,7 +274,6 @@
                 <h3 style="margin:0 0 10px 0; color:var(--primary)">🛒 Boutique</h3>
                 <div id="zone-boutique" class="scroll-content"></div>
             </div>
-            <div class="separator"></div>
             <div class="scroll-section">
                 <h3 style="margin:0 0 10px 0; color:var(--secondary)">⚓ Installés</h3>
                 <div id="zone-equipe" class="scroll-content"></div>
@@ -326,91 +296,93 @@
 
         async function init() {
             try {
-                user = await pb.collection('users').getOne(pb.authStore.model.id, {
-                    expand: 'bateau_actuel,ameliorations_possedees'
-                });
+                user = await pb.collection('users').getOne(pb.authStore.model.id, { expand: 'bateau_actuel,ameliorations_possedees' });
 
                 if (!user.bateau_actuel) {
-                    document.body.innerHTML = "<div style='text-align:center; padding-top:100px;'><h1>Navire vendu.</h1><button class='btn-action btn-buy' onclick=\"location.href='parcours.html'\">Retour à la mer</button></div>";
+                    document.body.innerHTML = `
+                        <div style='text-align:center; padding-top:100px;'>
+                            <h1>Navire vendu ou absent.</h1>
+                            <button class='btn-action btn-buy' onclick="location.href='concessionnaire.html'">Aller au Concessionnaire</button>
+                            <button class='btn-action' style='background:#999' onclick="location.href='parcours.html'">Retour</button>
+                        </div>`;
                     return;
                 }
 
                 document.getElementById('display-or').innerText = user.points;
                 const possessIds = toArray(user.ameliorations_possedees);
 
-                // --- RENDU VISUEL ---
                 const vis = document.getElementById('visualisation');
-                let htmlRendu = "";
-
                 const bBase = user.expand.bateau_actuel;
+                const urlCoque = bBase.image_loc || pb.files.getURL(bBase, bBase.image_base);
+                let htmlRendu = `<img src="${urlCoque}" class="img-coque">`;
 
-                // Gestion dynamique de la source d'image (loc vs file)
-                const urlCoque = bBase.image_loc
-                    ? bBase.image_loc
-                    : pb.files.getURL(bBase, bBase.image_base);
-
-                htmlRendu += `<img src="${urlCoque}" class="img-coque">`;
-
-                // Superposition des calques d'améliorations
-                const layers = toArray(user.expand?.ameliorations_possedees);
-                layers.forEach(l => {
-                    if (l.bateau === user.bateau_actuel) {
-                        htmlRendu += `<img src="${pb.files.getURL(l, l.image_layer)}">`;
-                    }
-                });
-
+                if (user.expand?.ameliorations_possedees) {
+                    user.expand.ameliorations_possedees.forEach(l => {
+                        if (l.bateau === user.bateau_actuel) htmlRendu += `<img src="${pb.files.getURL(l, l.image_layer)}">`;
+                    });
+                }
                 vis.innerHTML = htmlRendu;
 
-                // --- GESTION DES LISTES ---
                 const all = await pb.collection('ameliorations').getFullList({ filter: `bateau = "${user.bateau_actuel}"` });
-
-                const cardHtml = (u, owned) => {
-                    const desc = u.id_technique ? u.id_technique.split(']').pop().trim() : "Équipement";
-                    return `
+                const cardHtml = (u, owned) => `
                     <div class="card-item">
-                        <div class="item-info">
-                            <h4>${u.nom}</h4>
-                            <p class="desc-tech">${desc}</p>
-                        </div>
-                        <div class="item-action">
-                            <span class="prix-badge">${owned ? '✅' : u.prix + ' 🪙'}</span>
-                            ${owned
-                            ? `<button class="btn-action btn-sell" onclick="revendre('${u.id}', ${Math.floor(u.prix * 0.5)})">Vendre</button>`
-                            : `<button class="btn-action btn-buy" onclick="acheter('${u.id}', ${u.prix})">Acheter</button>`
-                        }
+                        <div style="flex:1"><h4>${u.nom}</h4></div>
+                        <div style="text-align:right">
+                            <span style="display:block; font-weight:bold">${owned ? '✅' : u.prix + '🪙'}</span>
+                            <button class="btn-action ${owned ? 'btn-sell' : 'btn-buy'}" onclick="${owned ? 'revendre' : 'acheter'}('${u.id}', ${u.prix})">${owned ? 'Vendre' : 'Acheter'}</button>
                         </div>
                     </div>`;
-                };
 
-                document.getElementById('zone-boutique').innerHTML = all.filter(u => !possessIds.includes(u.id)).map(u => cardHtml(u, false)).join('') || "Plus d'articles";
-                document.getElementById('zone-equipe').innerHTML = all.filter(u => possessIds.includes(u.id)).map(u => cardHtml(u, true)).join('') || "Rien d'équipé";
-
+                document.getElementById('zone-boutique').innerHTML = all.filter(u => !possessIds.includes(u.id)).map(u => cardHtml(u, false)).join('');
+                document.getElementById('zone-equipe').innerHTML = all.filter(u => possessIds.includes(u.id)).map(u => cardHtml(u, true)).join('');
             } catch (e) { console.error(e); }
         }
 
         async function acheter(id, prix) {
             if (user.points < prix) return notify("Or insuffisant !");
-            try {
-                const currentList = toArray(user.ameliorations_possedees);
-                await pb.collection('users').update(user.id, { points: user.points - prix, ameliorations_possedees: [...currentList, id] });
-                notify("Installé !"); await init();
-            } catch (e) { notify("Erreur de transaction"); }
+            await pb.collection('users').update(user.id, { "points-": prix, "ameliorations_possedees+": id });
+            init();
         }
 
-        async function revendre(id, prixReprise) {
-            try {
-                const newList = toArray(user.ameliorations_possedees).filter(itemId => itemId !== id);
-                await pb.collection('users').update(user.id, { points: user.points + prixReprise, ameliorations_possedees: newList });
-                notify("Vendu !"); await init();
-            } catch (e) { notify("Erreur de revente"); }
+        async function revendre(id, prix) {
+            await pb.collection('users').update(user.id, { "points+": Math.floor(prix * 0.5), "ameliorations_possedees-": id });
+            init();
         }
 
-        async function vendreBateau() {
-            if (!confirm("Vendre le navire ?")) return;
-            await pb.collection('users').update(user.id, { points: user.points + 500, bateau_actuel: null, ameliorations_possedees: [] });
-            await init();
+        function genererMouette() {
+            const ciel = document.getElementById('ciel');
+            if (!ciel) return;
+            const m = document.createElement('div');
+            m.innerHTML = '<img src="images/mouette.png" style="width:100%; height:100%; object-fit:contain;">';
+            const versLaDroite = Math.random() > 0.5;
+            const r = Math.sqrt(Math.random());
+            const taillePx = 2 + (r * 33);
+            const duree = 30 - (r * 26);
+            const flipInitial = versLaDroite ? -1 : 1;
+
+            Object.assign(m.style, {
+                position: 'absolute',
+                top: (Math.random() * 85) + '%',
+                left: versLaDroite ? '-100px' : (ciel.offsetWidth + 100) + 'px',
+                width: taillePx + 'px',
+                height: (taillePx * 0.7) + 'px',
+                zIndex: '5',
+                transition: `transform ${duree}s linear`,
+                display: 'inline-block',
+                transform: `scaleX(${flipInitial})`,
+                pointerEvents: 'none'
+            });
+
+            ciel.appendChild(m);
+            requestAnimationFrame(() => {
+                const distance = ciel.offsetWidth + 300;
+                const translationX = versLaDroite ? distance : -distance;
+                m.style.transform = `translateX(${translationX}px) scaleX(${flipInitial})`;
+            });
+            setTimeout(() => m.remove(), duree * 1000);
         }
 
+        setInterval(() => { if (user && Math.random() < 0.5) genererMouette(); }, 2000);
         init();
     </script>
 </body>

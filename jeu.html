@@ -11,6 +11,7 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <style>
+        /* Styles inchangés - Garantissent la cohérence visuelle du TP */
         .game-wrapper {
             max-width: 900px;
             margin: 0 auto 40px;
@@ -35,7 +36,6 @@
             box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
         }
 
-        /* Barre de progression (masquée au début) */
         .progress-container {
             background: #e5e7eb;
             height: 14px;
@@ -45,7 +45,6 @@
             border: 3px solid white;
             width: 100%;
             visibility: hidden;
-            /* Évite la bande grise au chargement */
         }
 
         #progress-bar {
@@ -55,7 +54,6 @@
             transition: width 0.4s ease-out;
         }
 
-        /* Compteur textuel */
         .quiz-stats {
             font-weight: bold;
             color: var(--text);
@@ -117,7 +115,7 @@
             style="display: flex; align-items: center; gap: 15px; background: rgba(255,255,255,0.8); padding: 10px 20px; border-radius: 50px;">
             <div style="font-size: 30px; cursor:pointer;" onclick="window.location.href='parcours.html'">🏠</div>
             <div>
-                <h2 id="nom-eleve" style="margin:0; color: #4E2A1E;">Gabriel</h2>
+                <h2 id="nom-eleve" style="margin:0; color: #4E2A1E;">Explorateur</h2>
                 <small id="titre-activite-header"
                     style="color: var(--secondary); font-weight: bold;">Chargement...</small>
             </div>
@@ -132,14 +130,12 @@
         <div id="p-container" class="progress-container">
             <div id="progress-bar"></div>
         </div>
-
-        <div id="p-text" class="quiz-stats" style="visibility: hidden;">
-            Question <span id="q-actuelle">1</span> / <span id="q-totale">0</span>
-        </div>
+        <div id="p-text" class="quiz-stats" style="visibility: hidden;">Question <span id="q-actuelle">1</span> / <span
+                id="q-totale">0</span></div>
 
         <div id="ecran-cours" class="quiz-card">
             <div id="contenu-activite" style="text-align: left; margin-bottom: 30px;"></div>
-            <button onclick="lancerLeQuiz()" style="width: auto; padding: 15px 40px;">C'EST PARTI ! 🚀</button>
+            <button id="btn-start" style="width: auto; padding: 15px 40px;">C'EST PARTI ! 🚀</button>
         </div>
 
         <div id="ecran-quiz" class="hidden" style="width: 100%;">
@@ -153,7 +149,7 @@
         <div id="ecran-victoire" class="hidden" style="width: 100%;">
             <div class="quiz-card">
                 <div style="font-size: 80px; margin-bottom: 20px;">🏆</div>
-                <h1 style="color: var(--primary); margin: 0;">BIEN JOUÉ !</h1>
+                <h1 id="titre-victoire" style="color: var(--primary); margin: 0;">BIEN JOUÉ !</h1>
                 <p style="font-size: 1.2rem; margin: 20px 0;">Score final : <span id="etoiles-finales"
                         style="color: var(--secondary); font-size: 2rem; font-weight: 900;">0</span> étoiles</p>
                 <button onclick="window.location.href='parcours.html'"
@@ -164,65 +160,77 @@
     </div>
 
     <script type="module">
+        // --- 1. CONFIGURATION & ÉTAT DU MODULE ---
         const pb = new PocketBase('http://127.0.0.1:8090');
         const params = new URLSearchParams(window.location.search);
         const activiteId = params.get('id');
 
         let quizData = [];
         let indexQ = 0;
-        let etoilesGagneesSession = 0;
-        let user = null;
+        let etoilesGagnees = 0;
+        let userId = "";
 
-        // Fonction pour mélanger un tableau (Aléatoire)
-        function melanger(tableau) {
-            for (let i = tableau.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [tableau[i], tableau[j]] = [tableau[j], tableau[i]];
-            }
-            return tableau;
-        }
-
+        /**
+         * ⚓ INITIALISATION (Observe -> Prépare)
+         */
         async function init() {
-            if (!pb.authStore.isValid) window.location.href = 'index.html';
-            user = pb.authStore.model;
-            document.getElementById('nom-eleve').innerText = user.name;
+            console.log("🛠️ TEST : Lancement de init()");
+            if (!pb.authStore.isValid) {
+                console.error("❌ Erreur : Matelot non authentifié !");
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const user = pb.authStore.model;
+            userId = user.id;
+
+            document.getElementById('nom-eleve').innerText = user.name || user.username;
             document.getElementById('points-eleve').innerText = user.points || 0;
 
             try {
+                // Récupération de l'activité cible via son ID en URL
                 const record = await pb.collection('activites').getOne(activiteId);
                 document.getElementById('titre-activite-header').innerText = record.titre;
                 document.getElementById('contenu-activite').innerHTML = record.contenu;
 
-                // MÉLANGE DES QUESTIONS dès le début
-                quizData = melanger(record.quiz_json || []);
-
+                // Mélange aléatoire (Fisher-Yates simplifié)
+                quizData = [...(record.quiz_json || [])].sort(() => Math.random() - 0.5);
                 document.getElementById('q-totale').innerText = quizData.length;
-            } catch (err) { console.error(err); }
+                console.log("✅ TEST : Questions chargées ->", quizData.length);
+            } catch (err) {
+                console.error("❌ Erreur PocketBase sur getOne(activiteId):", err);
+                alert("Impossible de charger la mission.");
+            }
         }
 
-        window.lancerLeQuiz = () => {
+        /**
+         * 🚀 COMMENCER (Observe -> Agis)
+         */
+        document.getElementById('btn-start').onclick = () => {
+            console.log("🎮 TEST : Début de mission");
             document.getElementById('ecran-cours').classList.add('hidden');
             document.getElementById('ecran-quiz').classList.remove('hidden');
             document.getElementById('p-container').style.visibility = 'visible';
             document.getElementById('p-text').style.visibility = 'visible';
             poserQuestion();
-        }
+        };
 
+        /**
+         * 📝 POSER QUESTION (Manipule)
+         */
         function poserQuestion() {
             const q = quizData[indexQ];
-            const progression = (indexQ / quizData.length) * 100;
-            document.getElementById('progress-bar').style.width = progression + "%";
+            // Mise à jour visuelle de la progression
+            document.getElementById('progress-bar').style.width = ((indexQ / quizData.length) * 100) + "%";
             document.getElementById('q-actuelle').innerText = indexQ + 1;
-
             document.getElementById('question-texte').innerText = q.question;
             document.getElementById('feedback').innerText = "";
+
             const grid = document.getElementById('options-grid');
             grid.innerHTML = '';
 
-            // MÉLANGE DES OPTIONS pour cette question précise
-            const optionsMelangees = melanger([...q.options]);
-
-            optionsMelangees.forEach(opt => {
+            // Génération des boutons de réponse avec mélange
+            [...q.options].sort(() => Math.random() - 0.5).forEach(opt => {
                 const btn = document.createElement('button');
                 btn.className = 'btn-reponse';
                 btn.innerText = opt;
@@ -231,16 +239,23 @@
             });
         }
 
+        /**
+         * ✅ VÉRIFICATION (Comprends -> Formule)
+         */
         async function verifier(btn, choix, correct) {
+            console.log(`👉 TEST : Tentative -> "${choix}"`);
+            // Neutralise les boutons pour éviter les doubles clics
             document.querySelectorAll('.btn-reponse').forEach(b => b.style.pointerEvents = 'none');
+
             if (choix == correct) {
                 btn.classList.add('correct');
-                etoilesGagneesSession += 1;
+                etoilesGagnees++;
                 document.getElementById('feedback').innerText = "Génial ! 🌟";
             } else {
                 btn.classList.add('wrong');
-                document.getElementById('feedback').innerText = "Oups ! La réponse était " + correct;
+                document.getElementById('feedback').innerText = "Oups ! C'était : " + correct;
             }
+
             indexQ++;
             setTimeout(() => {
                 if (indexQ < quizData.length) poserQuestion();
@@ -248,37 +263,81 @@
             }, 1200);
         }
 
+        /**
+         * 💾 ENREGISTREMENT (Responsabilité technique)
+         */
         async function terminerMission() {
+            console.log("-----------------------------------------");
+            console.log("💾 TENTATIVE D'ENREGISTREMENT DU SCORE...");
+
             document.getElementById('p-container').style.visibility = 'hidden';
             document.getElementById('p-text').style.visibility = 'hidden';
 
             try {
-                await pb.collection('historique').create({
-                    "eleve": user.id, "activite": activiteId,
-                    "score": etoilesGagneesSession, "total": quizData.length
+                // 1. ARCHIVAGE : Création de la trace dans l'historique
+                const hData = { "eleve": userId, "activite": activiteId, "score": etoilesGagnees, "total": quizData.length };
+                console.log("📡 Envoi à historique...", hData);
+                await pb.collection('historique').create(hData);
+
+                // 2. CONTRÔLE : Vérification de l'antériorité pour éviter le "farm" de points
+                const check = await pb.collection('historique').getList(1, 2, {
+                    filter: `eleve="${userId}" && activite="${activiteId}"`
                 });
 
-                const res = await pb.collection('historique').getList(1, 1, {
-                    filter: pb.filter('eleve = {:user} && activite = {:act}', { user: user.id, act: activiteId })
-                });
-
-                if (res.totalItems <= 1) {
-                    const nouveauTotal = (user.points || 0) + etoilesGagneesSession;
-                    await pb.collection('users').update(user.id, { points: nouveauTotal });
-                    document.getElementById('points-eleve').innerText = nouveauTotal;
+                // 3. RÉCOMPENSE : Incrémentation atomique du score utilisateur
+                if (check.totalItems <= 1) {
+                    console.log("🪙 Premier passage : Crédit des étoiles...");
+                    const updated = await pb.collection('users').update(userId, { "points+": etoilesGagnees });
+                    document.getElementById('points-eleve').innerText = updated.points;
+                } else {
+                    console.log("⚓ Déjà exploré : Historique créé mais aucun point ajouté.");
                 }
-            } catch (err) { console.error(err); }
 
+            } catch (err) {
+                console.error("☠️ ALERTE : Échec communication PocketBase !", err);
+            }
+
+            // Affichage des résultats finaux
             document.getElementById('ecran-quiz').classList.add('hidden');
             document.getElementById('ecran-victoire').classList.remove('hidden');
-            document.getElementById('etoiles-finales').innerText = etoilesGagneesSession;
-            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+            document.getElementById('etoiles-finales').innerText = etoilesGagnees;
+
+            lancerAnimations(etoilesGagnees / quizData.length);
         }
 
+        /**
+         * 🎉 CÉLÉBRATIONS (Comportement système réel)
+         */
+        function lancerAnimations(ratio) {
+            const h1 = document.getElementById('titre-victoire');
+            if (ratio === 1) {
+                h1.innerText = "L'OR PUR DES SEPT MERS !";
+                const end = Date.now() + 5000;
+                const interval = setInterval(() => {
+                    if (Date.now() > end) return clearInterval(interval);
+                    // Fireworks + Stars (Doc Kirilv)
+                    confetti({ startVelocity: 30, spread: 360, ticks: 60, origin: { x: Math.random(), y: Math.random() - 0.2 } });
+                    confetti({ particleCount: 20, shapes: ['star'], colors: ['#FFD700'], origin: { y: 0.6 } });
+                }, 200);
+            } else if (ratio >= 0.75) {
+                h1.innerText = "BELLE CANONNADE !";
+                const end = Date.now() + 2500;
+                (function frame() {
+                    confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 } });
+                    confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 } });
+                    if (Date.now() < end) requestAnimationFrame(frame);
+                }());
+            } else if (ratio >= 0.60) {
+                h1.innerText = "CAP TENU, MATELOT !";
+                confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+            } else {
+                h1.innerText = "RETOURNE À L'ANCRE !";
+            }
+        }
+
+        // Lancement immédiat de la procédure d'initialisation
         init();
     </script>
-
-
 </body>
 
 </html>

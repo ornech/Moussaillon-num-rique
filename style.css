@@ -17,6 +17,50 @@ body {
     /* Centre tout le contenu du body */
 }
 
+/* Ciblage spécifique des éléments de login */
+#etape-pseudo,
+#etape-pin {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+    background: white;
+    padding: 30px;
+    border-radius: 30px;
+    box-shadow: 0 10px 0 #e5e7eb;
+}
+
+input[type="text"],
+input[type="password"] {
+    padding: 15px;
+    border: 3px solid #e2e8f0;
+    border-radius: 15px;
+    font-size: 1.2rem;
+    font-family: 'Fredoka', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+input:focus {
+    border-color: var(--primary);
+}
+
+button {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 15px 30px;
+    border-radius: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #059669;
+}
+
+button:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #059669;
+}
+
 /* Header unifié */
 .header-aventure {
     background: url('image-fond.png') no-repeat center center;
